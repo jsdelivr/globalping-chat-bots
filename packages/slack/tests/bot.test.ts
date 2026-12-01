@@ -20,8 +20,8 @@ import {
 	AuthToken,
 	CreateLimitType,
 	generateHelp,
-	HttpProbeResult,
 } from '@globalping/bot-utils';
+import type { FinishedHttpTestResult } from 'globalping';
 import { Config } from '../src/types.js';
 import { AuthorizeSession, Installation } from '../src/db.js';
 
@@ -1577,9 +1577,9 @@ Fingerprint: 46:CF:F6:55:D2:66:13:4E:65:83:25:3E:4D:5D:E5:AA:88:15:BE:FA:FC:4E:A
 Key type: EC256
 
 HTTP/1.1 200
-${(expectedResponse.results[0].result as HttpProbeResult).rawHeaders}
+${(expectedResponse.results[0].result as FinishedHttpTestResult).rawHeaders}
 
-${(expectedResponse.results[0].result as HttpProbeResult).rawBody?.trim().slice(0, 1419)}
+${(expectedResponse.results[0].result as FinishedHttpTestResult).rawBody?.trim().slice(0, 1419)}
 ... (truncated)
 \`\`\``,
 						verbatim: true,

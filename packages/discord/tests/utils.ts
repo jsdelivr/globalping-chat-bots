@@ -1,7 +1,8 @@
 import { vi } from 'vitest';
 
 import probeData from '@globalping/bot-utils/dist/tests/mocks/probedata.json' assert { type: 'json' };
-import { Logger, Measurement, OAuthClient } from '@globalping/bot-utils';
+import type { MeasurementResponse } from 'globalping';
+import { Logger, OAuthClient } from '@globalping/bot-utils';
 import { ChatInputCommandInteraction, Client, Message } from 'discord.js';
 import { DBClient } from '../src/db.js';
 
@@ -83,22 +84,22 @@ export const mockAuthClient = (): OAuthClient => ({
 	RevokeToken: vi.fn(),
 }) as any;
 
-export const getDefaultDnsResponse = (): Measurement => {
+export const getDefaultDnsResponse = (): MeasurementResponse => {
 	return probeData.dns1 as any;
 };
 
-export const getDefaultHttpResponse = (): Measurement => {
+export const getDefaultHttpResponse = (): MeasurementResponse => {
 	return probeData.http1 as any;
 };
 
-export const getDefaultMtrResponse = (): Measurement => {
+export const getDefaultMtrResponse = (): MeasurementResponse => {
 	return probeData.mtr1 as any;
 };
 
-export const getDefaultPingResponse = (): Measurement => {
+export const getDefaultPingResponse = (): MeasurementResponse => {
 	return probeData.ping1 as any;
 };
 
-export const getDefaultTracerouteResponse = (): Measurement => {
+export const getDefaultTracerouteResponse = (): MeasurementResponse => {
 	return probeData.traceroute1 as any;
 };

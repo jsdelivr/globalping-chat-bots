@@ -1,3 +1,5 @@
+import type { MeasurementLocationOption, TypedMeasurementRequest } from 'globalping';
+
 import { Flags } from './flags.js';
 import {
 	ALLOWED_DNS_PROTOCOLS,
@@ -15,19 +17,17 @@ import {
 	isMtrProtocol,
 	isPingProtocol,
 	isTraceProtocol,
-	Location,
-	MeasurementCreate,
 } from './types.js';
 import { throwArgError } from './utils.js';
 
-function buildLocations (from: string): Location[] {
+function buildLocations (from: string): MeasurementLocationOption[] {
 	return from
 		.split(',')
 		.map(f => f.trim())
-		.map((l): Location => ({ magic: l }));
+		.map((l): MeasurementLocationOption => ({ magic: l }));
 }
 
-export const buildPostMeasurements = (args: Flags): MeasurementCreate => {
+export const buildPostMeasurements = (args: Flags): TypedMeasurementRequest => {
 	const {
 		cmd,
 		target,

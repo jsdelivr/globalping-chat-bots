@@ -17,5 +17,8 @@
 		"@discordjs/rest": "^2.4.2",
 		"@globalping/bot-utils": "workspace:*",
 		"discord.js": "^14.17.3"
+	},
+	"devDependencies": {
+		"globalping": "^0.4.0"
 	}
 }

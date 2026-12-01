@@ -1,23 +1,22 @@
 import { IncomingHttpHeaders } from 'node:http';
+import type {
+	FailedTestResult,
+	FinishedHttpTestResult,
+	FinishedPingTestResult,
+	FinishedSimpleDnsTestResult,
+	MeasurementResultItem,
+	OfflineTestResult,
+} from 'globalping';
 import { Flags } from './flags.js';
 import {
 	CreateLimitType,
 	IntrospectionResponse,
 	LimitsResponse,
 } from './oauth.js';
-import {
-	AuthToken,
-	DnsProbeResult,
-	FailedProbeResult,
-	HttpProbeResult,
-	HttpTLS,
-	OfflineProbeResult,
-	PingProbeResult,
-	ProbeMeasurement,
-} from './types.js';
+import { AuthToken } from './types.js';
 import { formatSeconds, pluralize } from './utils.js';
 
-function resultStatusLabel (result: FailedProbeResult | OfflineProbeResult): string {
+function resultStatusLabel (result: FailedTestResult | OfflineTestResult): string {
 	if (result.status === 'offline') {
 		return 'Probe offline';
 	}
@@ -35,7 +34,7 @@ function resultStatusLabel (result: FailedProbeResult | OfflineProbeResult): str
 }
 
 export function responseHeader (
-	result: ProbeMeasurement,
+	result: MeasurementResultItem,
 	tag: string | undefined,
 	boldSeparator: string,
 ): string {
@@ -90,7 +89,7 @@ export function fullResultsFooter (
 	)}${boldSeparator}\n`;
 }
 
-function getHTTPTLSText (tls: HttpTLS | null): string {
+function getHTTPTLSText (tls: FinishedHttpTestResult['tls']): string {
 	if (!tls) {
 		return '';
 	}
@@ -112,11 +111,11 @@ ${text}
 
 export const codeBlockLength = codeBlock('').length;
 
-const latencyText = (result: ProbeMeasurement, flags: Flags): string => {
+const latencyText = (result: MeasurementResultItem, flags: Flags): string => {
 	let text = '';
 
 	if (flags.cmd === 'ping') {
-		const stats = (result.result as PingProbeResult).stats;
+		const stats = (result.result as FinishedPingTestResult).stats;
 		text += `Min: ${stats.min} ms\n`;
 		text += `Max: ${stats.max} ms\n`;
 		text += `Avg: ${stats.min} ms`;
@@ -124,13 +123,13 @@ const latencyText = (result: ProbeMeasurement, flags: Flags): string => {
 	}
 
 	if (flags.cmd === 'dns') {
-		const timings = (result.result as DnsProbeResult).timings;
+		const timings = (result.result as FinishedSimpleDnsTestResult).timings;
 		text += `Total: ${timings.total} ms`;
 		return text;
 	}
 
 	if (flags.cmd === 'http') {
-		const timings = (result.result as HttpProbeResult).timings;
+		const timings = (result.result as FinishedHttpTestResult).timings;
 		text += `Total: ${timings.total} ms\n`;
 		text += `Download: ${timings.download} ms\n`;
 		text += `First byte: ${timings.firstByte} ms\n`;
@@ -146,7 +145,7 @@ const latencyText = (result: ProbeMeasurement, flags: Flags): string => {
 export const truncationText = '\n... (truncated)';
 
 export const responseText = (
-	result: ProbeMeasurement,
+	result: MeasurementResultItem,
 	flags: Flags,
 	truncationLimit: number,
 ): {
@@ -171,21 +170,21 @@ export const responseText = (
 		};
 	} else if (flags.cmd === 'http') {
 		if (flags.full === true) {
-			responseText = getHTTPTLSText((result.result as HttpProbeResult).tls);
+			responseText = getHTTPTLSText((result.result as FinishedHttpTestResult).tls);
 
 			const firstLineEnd = result.result.rawOutput.indexOf('\n');
 			responseText
 				+= result.result.rawOutput.slice(0, firstLineEnd)
 				+ '\n'
-				+ (result.result as HttpProbeResult).rawHeaders
+				+ (result.result as FinishedHttpTestResult).rawHeaders
 				+ '\n\n';
 
 			if (flags.method === 'GET') {
 				responseText
-					+= (result.result as HttpProbeResult).rawBody?.trim() || '';
+					+= (result.result as FinishedHttpTestResult).rawBody?.trim() || '';
 			}
 		} else if (flags.method === 'GET') {
-			responseText = (result.result as HttpProbeResult).rawBody?.trim() || '';
+			responseText = (result.result as FinishedHttpTestResult).rawBody?.trim() || '';
 		} else {
 			responseText = result.result.rawOutput.trim();
 		}

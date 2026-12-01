@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 
-import { Logger, Measurement } from '@globalping/bot-utils';
+import type { MeasurementResponse } from 'globalping';
+import { Logger } from '@globalping/bot-utils';
 import probeData from '@globalping/bot-utils/tests/mocks/probedata.json' assert { type: 'json' };
 import { Octokit } from 'octokit';
 import { Readable } from 'node:stream';
@@ -23,23 +24,23 @@ export const mockGithubClient = (): Octokit => ({
 export const mockPostMeasurement = () => vi.fn();
 export const mockGetMeasurement = () => vi.fn();
 
-export const getDefaultDnsResponse = (): Measurement => {
+export const getDefaultDnsResponse = (): MeasurementResponse => {
 	return probeData.dns1 as any;
 };
 
-export const getDefaultHttpResponse = (): Measurement => {
+export const getDefaultHttpResponse = (): MeasurementResponse => {
 	return probeData.http1 as any;
 };
 
-export const getDefaultMtrResponse = (): Measurement => {
+export const getDefaultMtrResponse = (): MeasurementResponse => {
 	return probeData.mtr1 as any;
 };
 
-export const getDefaultPingResponse = (): Measurement => {
+export const getDefaultPingResponse = (): MeasurementResponse => {
 	return probeData.ping1 as any;
 };
 
-export const getDefaultTracerouteResponse = (): Measurement => {
+export const getDefaultTracerouteResponse = (): MeasurementResponse => {
 	return probeData.traceroute1 as any;
 };
 

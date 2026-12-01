@@ -2,8 +2,8 @@ import {
 	AuthToken,
 	CreateLimitType,
 	generateHelp,
-	HttpProbeResult,
 } from '@globalping/bot-utils';
+import type { FinishedHttpTestResult } from 'globalping';
 import { codeBlock, GuildMember, MessageFlags, Routes } from 'discord.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Bot } from '../src/bot.js';
@@ -465,7 +465,7 @@ Fingerprint: 46:CF:F6:55:D2:66:13:4E:65:83:25:3E:4D:5D:E5:AA:88:15:BE:FA:FC:4E:A
 Key type: EC256
 
 HTTP/1.1 200
-${(expectedResponse.results[0].result as HttpProbeResult).rawHeaders.slice(0, 622)}
+${(expectedResponse.results[0].result as FinishedHttpTestResult).rawHeaders.slice(0, 622)}
 ... (truncated)`;
 
 			const expectedReply = {

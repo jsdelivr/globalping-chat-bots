@@ -1,3 +1,4 @@
+import type { CreateMeasurementResponse, MeasurementResponse, TypedMeasurementRequest } from 'globalping';
 import {
 	AuthSubcommand,
 	buildPostMeasurements,
@@ -11,9 +12,6 @@ import {
 	KnexClient,
 	LinkBlockType,
 	Logger,
-	Measurement,
-	MeasurementCreate,
-	MeasurementCreateResponse,
 	OAuthClient,
 	postMeasurement,
 	responseHeader,
@@ -109,10 +107,10 @@ export class Bot {
 		private config: Config,
 		private dbClient: DBClient,
 		private postMeasurement: (
-			opts: MeasurementCreate,
+			opts: TypedMeasurementRequest,
 			token?: string,
-		) => Promise<MeasurementCreateResponse>,
-		private getMeasurement: (id: string) => Promise<Measurement>,
+		) => Promise<CreateMeasurementResponse>,
+		private getMeasurement: (id: string) => Promise<MeasurementResponse>,
 		private oauth: OAuthClient,
 		private discord: Client,
 	) {
@@ -474,7 +472,7 @@ ${formatAPIError(error, LinkBlockType.AngleBrackets)}`;
 	) {
 		const token = await this.oauth.GetToken(localId);
 
-		let measurementResponse: MeasurementCreateResponse;
+		let measurementResponse: CreateMeasurementResponse;
 
 		try {
 			measurementResponse = await this.postMeasurement(
@@ -757,7 +755,7 @@ ${formatAPIError(error, LinkBlockType.AngleBrackets)}`;
 	}
 
 	private formatMeasurementResponse (
-		response: Measurement,
+		response: MeasurementResponse,
 		flags: Flags,
 	): APIEmbed[] {
 		const boldSeparator = '**';

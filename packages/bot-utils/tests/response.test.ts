@@ -16,7 +16,7 @@ import {
 	shareMessageFooter,
 	truncationText,
 } from '../src/response.js';
-import { FailureSource, ProbeMeasurement } from '../src/types.js';
+import type { FailureSource, MeasurementResultItem } from 'globalping';
 
 describe('Response', () => {
 	const boldSeparator = '*';
@@ -39,10 +39,10 @@ describe('Response', () => {
 
 	describe('responseHeader', () => {
 		it('no state no tag', () => {
-			const pingResult: ProbeMeasurement = {
+			const pingResult: MeasurementResultItem = {
 				probe: {
 					continent: 'EU',
-					region: '',
+					region: 'Western Europe',
 					country: 'AT',
 					state: '',
 					city: 'Vienna',
@@ -66,10 +66,10 @@ describe('Response', () => {
 
 	describe('responseHeader', () => {
 		it('state and tags', () => {
-			const pingResult: ProbeMeasurement = {
+			const pingResult: MeasurementResultItem = {
 				probe: {
 					continent: 'NA',
-					region: '',
+					region: 'Northern America',
 					country: 'US',
 					state: 'GA',
 					city: 'Atlanta',
@@ -90,9 +90,9 @@ describe('Response', () => {
 		});
 	});
 
-	const probe: ProbeMeasurement['probe'] = {
+	const probe: MeasurementResultItem['probe'] = {
 		continent: 'EU',
-		region: '',
+		region: 'Western Europe',
 		country: 'AT',
 		state: '',
 		city: 'Vienna',
@@ -104,7 +104,7 @@ describe('Response', () => {
 		tags: [],
 	};
 
-	const offlineResult: ProbeMeasurement = {
+	const offlineResult: MeasurementResultItem = {
 		probe,
 		result: {
 			status: 'offline',
@@ -121,7 +121,7 @@ describe('Response', () => {
 			];
 
 			for (const [ failureSource, label ] of labels) {
-				const result: ProbeMeasurement = {
+				const result: MeasurementResultItem = {
 					probe,
 					result: { status: 'failed', rawOutput: '', failureSource },
 				};
@@ -131,7 +131,7 @@ describe('Response', () => {
 		});
 
 		it('labels failed results without a failure source as Error', () => {
-			const result: ProbeMeasurement = {
+			const result: MeasurementResultItem = {
 				probe,
 				result: { status: 'failed', rawOutput: '' },
 			};
@@ -152,7 +152,7 @@ describe('Response', () => {
 			limit: 1,
 		};
 
-		const failedResult: ProbeMeasurement = {
+		const failedResult: MeasurementResultItem = {
 			probe,
 			result: {
 				status: 'failed',
