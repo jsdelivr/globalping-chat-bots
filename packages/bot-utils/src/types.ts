@@ -206,6 +206,19 @@ export interface InProgressProbeResult {
 	rawOutput: string;
 }
 
+export type FailureSource = 'target' | 'resolver' | 'internal';
+
+export interface FailedProbeResult {
+	status: 'failed';
+	rawOutput: string;
+	failureSource?: FailureSource;
+}
+
+export interface OfflineProbeResult {
+	status: 'offline';
+	rawOutput: string;
+}
+
 export interface PingTiming {
 	rtt: number;
 	ttl: number;
@@ -368,6 +381,8 @@ export interface ProbeMeasurement {
 	probe: ProbeDetails;
 	result:
 		| InProgressProbeResult
+		| FailedProbeResult
+		| OfflineProbeResult
 		| PingProbeResult
 		| TracerouteProbeResult
 		| DnsProbeResult

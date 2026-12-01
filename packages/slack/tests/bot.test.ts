@@ -523,6 +523,74 @@ ${expectedResponse.results[0].result.rawOutput}
 			});
 		});
 
+		it('should handle the command - /ping with a failed result', async () => {
+			const payload = {
+				channel_id: 'C07QAK46BGU',
+				user_id: 'U07QAK46BGU',
+				command: '/ping',
+				text: 'google.com',
+			} as SlashCommand;
+			const context = {
+				teamId: 'T07QAK46BGU',
+			} as Context & StringIndexed;
+
+			vi.spyOn(slackClientMock.conversations, 'info').mockResolvedValue({} as any);
+
+			vi.spyOn(oauthClientMock, 'GetToken').mockResolvedValue({
+				access_token: 'tok3n',
+			} as AuthToken);
+
+			postMeasurementMock.mockResolvedValue({
+				id: 'm345ur3m3nt',
+				probesCount: 1,
+			});
+
+			const expectedResponse = structuredClone(getDefaultPingResponse());
+			expectedResponse.results[0].result = {
+				status: 'failed',
+				rawOutput: 'ping: google.com: Name or service not known',
+				failureSource: 'target',
+			};
+
+			getMeasurementMock.mockResolvedValue(expectedResponse);
+
+			await bot.HandleCommand({
+				ack: ackMock,
+				respond: respondMock,
+				client: slackClientMock,
+				payload,
+				context,
+			} as any);
+
+			const expectedBlocks = [
+				{
+					type: 'section',
+					text: {
+						type: 'mrkdwn',
+						text: `<@${payload.user_id}>, here are the results for \`ping ${payload.text}\``,
+						verbatim: true,
+					},
+				},
+				{
+					type: 'section',
+					text: {
+						type: 'mrkdwn',
+						text: `> *Amsterdam, NL, EU, Gigahost AS (AS56655) — Target error*
+\`\`\`
+ping: google.com: Name or service not known
+\`\`\``,
+						verbatim: true,
+					},
+				},
+			];
+			expect(slackClientMock.chat.postMessage).toHaveBeenCalledWith({
+				unfurl_links: false,
+				blocks: expectedBlocks,
+				channel: payload.channel_id,
+				thread_ts: undefined,
+			});
+		});
+
 		it('should handle the command - /ping with protocol', async () => {
 			const payload = {
 				channel_id: 'C07QAK46BGU',

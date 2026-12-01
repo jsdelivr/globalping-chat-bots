@@ -8,21 +8,42 @@ import {
 import {
 	AuthToken,
 	DnsProbeResult,
+	FailedProbeResult,
 	HttpProbeResult,
 	HttpTLS,
+	OfflineProbeResult,
 	PingProbeResult,
 	ProbeMeasurement,
 } from './types.js';
 import { formatSeconds, pluralize } from './utils.js';
+
+function resultStatusLabel (result: FailedProbeResult | OfflineProbeResult): string {
+	if (result.status === 'offline') {
+		return 'Probe offline';
+	}
+
+	switch (result.failureSource) {
+		case 'target':
+			return 'Target error';
+		case 'resolver':
+			return 'Resolver error';
+		case 'internal':
+			return 'Internal error';
+		default:
+			return 'Error';
+	}
+}
 
 export function responseHeader (
 	result: ProbeMeasurement,
 	tag: string | undefined,
 	boldSeparator: string,
 ): string {
+	const statusSuffix = result.result.status === 'failed' || result.result.status === 'offline' ? ` — ${resultStatusLabel(result.result)}` : '';
+
 	return `> ${boldSeparator}${result.probe.city}${result.probe.state ? ` (${result.probe.state})` : ''
 	}, ${result.probe.country}, ${result.probe.continent}, ${result.probe.network
-	} (AS${result.probe.asn})${tag ? `, (${tag})` : ''}${boldSeparator}\n`;
+	} (AS${result.probe.asn})${tag ? `, (${tag})` : ''}${statusSuffix}${boldSeparator}\n`;
 }
 
 export enum LinkBlockType {
@@ -139,16 +160,16 @@ export const responseText = (
 		};
 	}
 
-	if (flags.latency) {
+	let responseText: string;
+
+	if (result.result.status !== 'finished') {
+		responseText = result.result.rawOutput.trim();
+	} else if (flags.latency) {
 		return {
 			text: codeBlock(latencyText(result, flags)),
 			truncated: false,
 		};
-	}
-
-	let responseText: string;
-
-	if (flags.cmd === 'http') {
+	} else if (flags.cmd === 'http') {
 		if (flags.full === true) {
 			responseText = getHTTPTLSText((result.result as HttpProbeResult).tls);
 

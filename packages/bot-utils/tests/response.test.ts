@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { Flags } from '../src/flags.js';
 import {
+	codeBlock,
+	codeBlockLength,
 	fullResultsFooter,
 	getAccountName,
 	getMoreCreditsRequiredAuthError,
@@ -9,9 +12,11 @@ import {
 	getNoCreditsNoAuthError,
 	LinkBlockType,
 	responseHeader,
+	responseText,
 	shareMessageFooter,
+	truncationText,
 } from '../src/response.js';
-import { ProbeMeasurement } from '../src/types.js';
+import { FailureSource, ProbeMeasurement } from '../src/types.js';
 
 describe('Response', () => {
 	const boldSeparator = '*';
@@ -82,6 +87,102 @@ describe('Response', () => {
 			};
 			const text = responseHeader(pingResult, 'tag-1', boldSeparator);
 			expect(text).to.equal('> *Atlanta (GA), US, NA, My Network (AS12345), (tag-1)*\n');
+		});
+	});
+
+	const probe: ProbeMeasurement['probe'] = {
+		continent: 'EU',
+		region: '',
+		country: 'AT',
+		state: '',
+		city: 'Vienna',
+		asn: 12_345,
+		longitude: 0,
+		latitude: 0,
+		network: 'My Network',
+		resolvers: [],
+		tags: [],
+	};
+
+	const offlineResult: ProbeMeasurement = {
+		probe,
+		result: {
+			status: 'offline',
+			rawOutput: 'This probe is currently offline. Please try again later.',
+		},
+	};
+
+	describe('responseHeader', () => {
+		it('labels failed results by their failure source', () => {
+			const labels: [FailureSource, string][] = [
+				[ 'target', 'Target error' ],
+				[ 'resolver', 'Resolver error' ],
+				[ 'internal', 'Internal error' ],
+			];
+
+			for (const [ failureSource, label ] of labels) {
+				const result: ProbeMeasurement = {
+					probe,
+					result: { status: 'failed', rawOutput: '', failureSource },
+				};
+
+				expect(responseHeader(result, 'tag-1', boldSeparator)).to.equal(`> *Vienna, AT, EU, My Network (AS12345), (tag-1) — ${label}*\n`);
+			}
+		});
+
+		it('labels failed results without a failure source as Error', () => {
+			const result: ProbeMeasurement = {
+				probe,
+				result: { status: 'failed', rawOutput: '' },
+			};
+
+			expect(responseHeader(result, undefined, boldSeparator)).to.equal('> *Vienna, AT, EU, My Network (AS12345) — Error*\n');
+		});
+
+		it('labels offline results as Probe offline', () => {
+			expect(responseHeader(offlineResult, undefined, boldSeparator)).to.equal('> *Vienna, AT, EU, My Network (AS12345) — Probe offline*\n');
+		});
+	});
+
+	describe('responseText', () => {
+		const flags: Flags = {
+			cmd: 'ping',
+			target: 'example.com',
+			from: 'world',
+			limit: 1,
+		};
+
+		const failedResult: ProbeMeasurement = {
+			probe,
+			result: {
+				status: 'failed',
+				rawOutput: '\nInternal probe error.\n',
+				failureSource: 'internal',
+			},
+		};
+
+		it('renders the raw output of failed results in every mode', () => {
+			const expected = { text: codeBlock('Internal probe error.'), truncated: false };
+
+			expect(responseText(failedResult, flags, 1000)).to.deep.equal(expected);
+			expect(responseText(failedResult, { ...flags, latency: true }, 1000)).to.deep.equal(expected);
+			expect(responseText(failedResult, { ...flags, cmd: 'http', method: 'GET' }, 1000)).to.deep.equal(expected);
+			expect(responseText(failedResult, { ...flags, cmd: 'http', method: 'GET', full: true }, 1000)).to.deep.equal(expected);
+		});
+
+		it('renders the raw output of offline results', () => {
+			const expected = { text: codeBlock('This probe is currently offline. Please try again later.'), truncated: false };
+
+			expect(responseText(offlineResult, { ...flags, latency: true }, 1000)).to.deep.equal(expected);
+		});
+
+		it('truncates the raw output of failed results', () => {
+			const truncationLimit = codeBlockLength + truncationText.length + 'Inte'.length;
+
+			expect(responseText(failedResult, { ...flags, latency: true }, truncationLimit)).to.deep.equal({
+				text: codeBlock('Inte' + truncationText),
+				truncated: true,
+			});
 		});
 	});
 

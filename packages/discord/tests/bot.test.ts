@@ -131,6 +131,57 @@ describe('Bot', () => {
 			expect(interactionMock.editReply).toHaveBeenCalledWith(expectedReply);
 		});
 
+		it('should handle the command - /globalping ping with a failed result', async () => {
+			vi.spyOn(interactionMock, 'isChatInputCommand').mockReturnValue(true);
+
+			const options: Record<string, string | number | boolean> = {
+				target: 'google.com',
+			};
+			interactionMock.options = {
+				getSubcommand: () => 'ping',
+				getSubcommandGroup: () => undefined,
+				getString: (key: string) => options[key] as string,
+				getNumber: (key: string) => options[key] as number,
+				getBoolean: (key: string) => options[key] as boolean,
+			} as any;
+
+			vi.spyOn(oauthClientMock, 'GetToken').mockResolvedValue({
+				access_token: 'tok3n',
+			} as AuthToken);
+
+			postMeasurementMock.mockResolvedValue({
+				id: 'm345ur3m3nt',
+				probesCount: 1,
+			});
+
+			const expectedResponse = structuredClone(getDefaultPingResponse());
+			expectedResponse.results[0].result = {
+				status: 'failed',
+				rawOutput: 'ping: google.com: Name or service not known',
+				failureSource: 'target',
+			};
+
+			getMeasurementMock.mockResolvedValue(expectedResponse);
+
+			await bot.HandleInteraction(interactionMock);
+
+			const expectedReply = {
+				content: '<@123>, here are the results for `ping google.com`',
+				embeds: [
+					{
+						fields: [
+							{
+								name: '> **Amsterdam, NL, EU, Gigahost AS (AS56655) — Target error**\n',
+								value: codeBlock('ping: google.com: Name or service not known'),
+							},
+						],
+					},
+				],
+			};
+
+			expect(interactionMock.editReply).toHaveBeenCalledWith(expectedReply);
+		});
+
 		it('should handle the command - /globalping ping with protocol', async () => {
 			vi.spyOn(interactionMock, 'isChatInputCommand').mockReturnValue(true);
 
