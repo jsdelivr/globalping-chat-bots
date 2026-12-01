@@ -1,6 +1,7 @@
 import { IncomingMessage, ServerResponse } from 'node:http';
 import getRawBody from 'raw-body';
 import { v4 as uuidv4 } from 'uuid';
+import type { CreateMeasurementResponse, MeasurementResponse, TypedMeasurementRequest } from 'globalping';
 import {
 	argsToFlags,
 	buildPostMeasurements,
@@ -14,9 +15,6 @@ import {
 	HelpTexts,
 	LinkBlockType,
 	Logger,
-	Measurement,
-	MeasurementCreate,
-	MeasurementCreateResponse,
 	postMeasurement,
 	responseHeader,
 	responseText,
@@ -52,10 +50,10 @@ export class Bot {
 		private logger: Logger,
 		private githubClient: Octokit,
 		private postMeasurement: (
-			opts: MeasurementCreate,
+			opts: TypedMeasurementRequest,
 			token?: string,
-		) => Promise<MeasurementCreateResponse>,
-		private getMeasurement: (id: string) => Promise<Measurement>,
+		) => Promise<CreateMeasurementResponse>,
+		private getMeasurement: (id: string) => Promise<MeasurementResponse>,
 	) {
 		this.help = generateHelp(
 			'**',
@@ -228,7 +226,7 @@ export class Bot {
 
 		const opts = buildPostMeasurements(flags);
 
-		let measurementResponse: MeasurementCreateResponse;
+		let measurementResponse: CreateMeasurementResponse;
 
 		try {
 			measurementResponse = await this.postMeasurement(
@@ -251,7 +249,7 @@ export class Bot {
 			throw error;
 		}
 
-		let res: Measurement;
+		let res: MeasurementResponse;
 
 		try {
 			res = await this.getMeasurement(measurementResponse.id);
@@ -298,7 +296,7 @@ export class Bot {
 		githubClient: Octokit,
 		githubTarget: GithubTarget,
 		measurementId: string,
-		res: Measurement,
+		res: MeasurementResponse,
 		flags: Flags,
 		cmdText: string,
 	) {

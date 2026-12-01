@@ -1,4 +1,5 @@
-import { generateHelp, HttpProbeResult } from '@globalping/bot-utils';
+import { generateHelp } from '@globalping/bot-utils';
+import type { FinishedHttpTestResult } from 'globalping';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	Bot,
@@ -118,6 +119,63 @@ Message ID: <myuser/myrepo/issues/1@github.com>`,
 > **Amsterdam, NL, EU, Gigahost AS (AS56655)**
 \`\`\`
 ${expectedResponse.results[0].result.rawOutput}
+\`\`\`
+`,
+			});
+		});
+
+		it('should succesfully handle the command - ping with a failed result', async () => {
+			const githubRequest: GithubNotificationRequest = {
+				subject: '',
+				bodyPlain: `@globalping ping google.com
+
+--
+Reply to this email directly or view it on GitHub:
+https://github.com/myuser/myrepo/issues/1
+You are receiving this because you were mentioned.
+
+Message ID: <myuser/myrepo/issues/1@github.com>`,
+			};
+
+			postMeasurementMock.mockResolvedValue({
+				id: 'm345ur3m3nt',
+				probesCount: 1,
+			});
+
+			const expectedResponse = structuredClone(getDefaultPingResponse());
+			expectedResponse.results[0].result = {
+				status: 'failed',
+				rawOutput: 'ping: google.com: Name or service not known',
+				failureSource: 'target',
+			};
+
+			getMeasurementMock.mockResolvedValue(expectedResponse);
+
+			const req = mockIncomingMessage(
+				{
+					headers: {
+						'api-key': configMock.githubBotApiKey,
+					},
+				},
+				Buffer.from(JSON.stringify(githubRequest)),
+			);
+
+			const res = {
+				writeHead: vi.fn(),
+				write: vi.fn(),
+				end: vi.fn(),
+			} as any;
+
+			await bot.HandleRequest(req, res);
+
+			expect(githubClientMock.rest.issues.createComment).toHaveBeenCalledWith({
+				owner: 'myuser',
+				repo: 'myrepo',
+				issue_number: 1,
+				body: `Here are the results for \`ping google.com\`
+> **Amsterdam, NL, EU, Gigahost AS (AS56655) — Target error**
+\`\`\`
+ping: google.com: Name or service not known
 \`\`\`
 `,
 			});
@@ -408,9 +466,9 @@ Fingerprint: 46:CF:F6:55:D2:66:13:4E:65:83:25:3E:4D:5D:E5:AA:88:15:BE:FA:FC:4E:A
 Key type: EC256
 
 HTTP/1.1 200
-${(expectedResponse.results[0].result as HttpProbeResult).rawHeaders}
+${(expectedResponse.results[0].result as FinishedHttpTestResult).rawHeaders}
 
-${(expectedResponse.results[0].result as HttpProbeResult).rawBody?.trim()}
+${(expectedResponse.results[0].result as FinishedHttpTestResult).rawBody?.trim()}
 \`\`\`
 `,
 			});

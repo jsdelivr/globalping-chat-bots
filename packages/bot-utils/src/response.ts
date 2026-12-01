@@ -1,28 +1,48 @@
 import { IncomingHttpHeaders } from 'node:http';
+import type {
+	FailedTestResult,
+	FinishedHttpTestResult,
+	FinishedPingTestResult,
+	FinishedSimpleDnsTestResult,
+	MeasurementResultItem,
+	OfflineTestResult,
+} from 'globalping';
 import { Flags } from './flags.js';
 import {
 	CreateLimitType,
 	IntrospectionResponse,
 	LimitsResponse,
 } from './oauth.js';
-import {
-	AuthToken,
-	DnsProbeResult,
-	HttpProbeResult,
-	HttpTLS,
-	PingProbeResult,
-	ProbeMeasurement,
-} from './types.js';
+import { AuthToken } from './types.js';
 import { formatSeconds, pluralize } from './utils.js';
 
+function resultStatusLabel (result: FailedTestResult | OfflineTestResult): string {
+	if (result.status === 'offline') {
+		return 'Probe offline';
+	}
+
+	switch (result.failureSource) {
+		case 'target':
+			return 'Target error';
+		case 'resolver':
+			return 'Resolver error';
+		case 'internal':
+			return 'Internal error';
+		default:
+			return 'Error';
+	}
+}
+
 export function responseHeader (
-	result: ProbeMeasurement,
+	result: MeasurementResultItem,
 	tag: string | undefined,
 	boldSeparator: string,
 ): string {
+	const statusSuffix = result.result.status === 'failed' || result.result.status === 'offline' ? ` — ${resultStatusLabel(result.result)}` : '';
+
 	return `> ${boldSeparator}${result.probe.city}${result.probe.state ? ` (${result.probe.state})` : ''
 	}, ${result.probe.country}, ${result.probe.continent}, ${result.probe.network
-	} (AS${result.probe.asn})${tag ? `, (${tag})` : ''}${boldSeparator}\n`;
+	} (AS${result.probe.asn})${tag ? `, (${tag})` : ''}${statusSuffix}${boldSeparator}\n`;
 }
 
 export enum LinkBlockType {
@@ -69,7 +89,7 @@ export function fullResultsFooter (
 	)}${boldSeparator}\n`;
 }
 
-function getHTTPTLSText (tls: HttpTLS | null): string {
+function getHTTPTLSText (tls: FinishedHttpTestResult['tls']): string {
 	if (!tls) {
 		return '';
 	}
@@ -91,11 +111,11 @@ ${text}
 
 export const codeBlockLength = codeBlock('').length;
 
-const latencyText = (result: ProbeMeasurement, flags: Flags): string => {
+const latencyText = (result: MeasurementResultItem, flags: Flags): string => {
 	let text = '';
 
 	if (flags.cmd === 'ping') {
-		const stats = (result.result as PingProbeResult).stats;
+		const stats = (result.result as FinishedPingTestResult).stats;
 		text += `Min: ${stats.min} ms\n`;
 		text += `Max: ${stats.max} ms\n`;
 		text += `Avg: ${stats.min} ms`;
@@ -103,13 +123,13 @@ const latencyText = (result: ProbeMeasurement, flags: Flags): string => {
 	}
 
 	if (flags.cmd === 'dns') {
-		const timings = (result.result as DnsProbeResult).timings;
+		const timings = (result.result as FinishedSimpleDnsTestResult).timings;
 		text += `Total: ${timings.total} ms`;
 		return text;
 	}
 
 	if (flags.cmd === 'http') {
-		const timings = (result.result as HttpProbeResult).timings;
+		const timings = (result.result as FinishedHttpTestResult).timings;
 		text += `Total: ${timings.total} ms\n`;
 		text += `Download: ${timings.download} ms\n`;
 		text += `First byte: ${timings.firstByte} ms\n`;
@@ -125,7 +145,7 @@ const latencyText = (result: ProbeMeasurement, flags: Flags): string => {
 export const truncationText = '\n... (truncated)';
 
 export const responseText = (
-	result: ProbeMeasurement,
+	result: MeasurementResultItem,
 	flags: Flags,
 	truncationLimit: number,
 ): {
@@ -139,32 +159,32 @@ export const responseText = (
 		};
 	}
 
-	if (flags.latency) {
+	let responseText: string;
+
+	if (result.result.status !== 'finished') {
+		responseText = result.result.rawOutput.trim();
+	} else if (flags.latency) {
 		return {
 			text: codeBlock(latencyText(result, flags)),
 			truncated: false,
 		};
-	}
-
-	let responseText: string;
-
-	if (flags.cmd === 'http') {
+	} else if (flags.cmd === 'http') {
 		if (flags.full === true) {
-			responseText = getHTTPTLSText((result.result as HttpProbeResult).tls);
+			responseText = getHTTPTLSText((result.result as FinishedHttpTestResult).tls);
 
 			const firstLineEnd = result.result.rawOutput.indexOf('\n');
 			responseText
 				+= result.result.rawOutput.slice(0, firstLineEnd)
 				+ '\n'
-				+ (result.result as HttpProbeResult).rawHeaders
+				+ (result.result as FinishedHttpTestResult).rawHeaders
 				+ '\n\n';
 
 			if (flags.method === 'GET') {
 				responseText
-					+= (result.result as HttpProbeResult).rawBody?.trim() || '';
+					+= (result.result as FinishedHttpTestResult).rawBody?.trim() || '';
 			}
 		} else if (flags.method === 'GET') {
-			responseText = (result.result as HttpProbeResult).rawBody?.trim() || '';
+			responseText = (result.result as FinishedHttpTestResult).rawBody?.trim() || '';
 		} else {
 			responseText = result.result.rawOutput.trim();
 		}

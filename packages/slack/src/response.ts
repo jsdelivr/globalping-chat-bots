@@ -1,9 +1,9 @@
+import type { MeasurementResponse } from 'globalping';
 import {
 	Flags,
 	fullResultsFooter,
 	getTag,
 	LinkBlockType,
-	Measurement,
 	responseHeader,
 	responseText,
 	shareMessageFooter,
@@ -15,7 +15,7 @@ const maxDisplayedResults = 4;
 export const formatMeasurementResponse = (
 	userId: string,
 	cmdText: string,
-	res: Measurement,
+	res: MeasurementResponse,
 	flags: Flags,
 ) => {
 	const blocks: KnownBlock[] = [

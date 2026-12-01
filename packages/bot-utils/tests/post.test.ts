@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { postMeasurement } from '../src/post.js';
 import { postMeasurementHandlers, setupAPIServer } from './mocks/index.js';
-import { MeasurementCreate } from '../src/types.js';
+import type { TypedMeasurementRequest } from 'globalping';
 
 describe('Post', () => {
 	setupAPIServer(postMeasurementHandlers);
@@ -14,7 +14,7 @@ describe('Post', () => {
 				type: 'ping',
 				limit: 1,
 				locations: [{ magic: 'gb' }],
-			} as MeasurementCreate);
+			} as TypedMeasurementRequest);
 			expect(res).toEqual({ id: 'testId', probesCount: 1 });
 		});
 	});

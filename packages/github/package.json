@@ -20,6 +20,7 @@
 		"uuid": "^9.0.0"
 	},
 	"devDependencies": {
-		"@types/uuid": "^9.0.2"
+		"@types/uuid": "^9.0.2",
+		"globalping": "^0.4.0"
 	}
 }

@@ -2,8 +2,8 @@ import {
 	AuthToken,
 	CreateLimitType,
 	generateHelp,
-	HttpProbeResult,
 } from '@globalping/bot-utils';
+import type { FinishedHttpTestResult } from 'globalping';
 import { codeBlock, GuildMember, MessageFlags, Routes } from 'discord.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Bot } from '../src/bot.js';
@@ -122,6 +122,57 @@ describe('Bot', () => {
 							{
 								name: '> **Amsterdam, NL, EU, Gigahost AS (AS56655)**\n',
 								value: codeBlock(expectedResponse.results[0].result.rawOutput),
+							},
+						],
+					},
+				],
+			};
+
+			expect(interactionMock.editReply).toHaveBeenCalledWith(expectedReply);
+		});
+
+		it('should handle the command - /globalping ping with a failed result', async () => {
+			vi.spyOn(interactionMock, 'isChatInputCommand').mockReturnValue(true);
+
+			const options: Record<string, string | number | boolean> = {
+				target: 'google.com',
+			};
+			interactionMock.options = {
+				getSubcommand: () => 'ping',
+				getSubcommandGroup: () => undefined,
+				getString: (key: string) => options[key] as string,
+				getNumber: (key: string) => options[key] as number,
+				getBoolean: (key: string) => options[key] as boolean,
+			} as any;
+
+			vi.spyOn(oauthClientMock, 'GetToken').mockResolvedValue({
+				access_token: 'tok3n',
+			} as AuthToken);
+
+			postMeasurementMock.mockResolvedValue({
+				id: 'm345ur3m3nt',
+				probesCount: 1,
+			});
+
+			const expectedResponse = structuredClone(getDefaultPingResponse());
+			expectedResponse.results[0].result = {
+				status: 'failed',
+				rawOutput: 'ping: google.com: Name or service not known',
+				failureSource: 'target',
+			};
+
+			getMeasurementMock.mockResolvedValue(expectedResponse);
+
+			await bot.HandleInteraction(interactionMock);
+
+			const expectedReply = {
+				content: '<@123>, here are the results for `ping google.com`',
+				embeds: [
+					{
+						fields: [
+							{
+								name: '> **Amsterdam, NL, EU, Gigahost AS (AS56655) — Target error**\n',
+								value: codeBlock('ping: google.com: Name or service not known'),
 							},
 						],
 					},
@@ -414,7 +465,7 @@ Fingerprint: 46:CF:F6:55:D2:66:13:4E:65:83:25:3E:4D:5D:E5:AA:88:15:BE:FA:FC:4E:A
 Key type: EC256
 
 HTTP/1.1 200
-${(expectedResponse.results[0].result as HttpProbeResult).rawHeaders.slice(0, 622)}
+${(expectedResponse.results[0].result as FinishedHttpTestResult).rawHeaders.slice(0, 622)}
 ... (truncated)`;
 
 			const expectedReply = {

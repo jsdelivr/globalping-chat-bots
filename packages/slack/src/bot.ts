@@ -12,6 +12,7 @@ import {
 	welcome,
 } from './utils.js';
 import { StringIndexed } from '@slack/bolt/dist/types/helpers.js';
+import type { CreateMeasurementResponse, MeasurementResponse, TypedMeasurementRequest } from 'globalping';
 import {
 	formatAPIError,
 	getAPIErrorMessage,
@@ -20,9 +21,6 @@ import {
 	buildPostMeasurements,
 	PostError,
 	Flags,
-	MeasurementCreate,
-	Measurement,
-	MeasurementCreateResponse,
 	Logger,
 	generateHelp,
 	HelpTexts,
@@ -85,10 +83,10 @@ export class Bot {
 		private dbClient: DBClient,
 		private oauth: OAuthClient,
 		private postMeasurement: (
-			opts: MeasurementCreate,
+			opts: TypedMeasurementRequest,
 			token?: string,
-		) => Promise<MeasurementCreateResponse>,
-		private getMeasurement: (id: string) => Promise<Measurement>,
+		) => Promise<CreateMeasurementResponse>,
+		private getMeasurement: (id: string) => Promise<MeasurementResponse>,
 	) {
 		this.help = generateHelp('*', '/globalping');
 	}
@@ -618,7 +616,7 @@ export class Bot {
 		const opts = buildPostMeasurements(flags);
 
 		this.logger.debug(`Posting measurement: ${JSON.stringify(opts)}`);
-		let measurementResponse: MeasurementCreateResponse;
+		let measurementResponse: CreateMeasurementResponse;
 
 		const token = await this.oauth.GetToken(payload.installationId);
 
